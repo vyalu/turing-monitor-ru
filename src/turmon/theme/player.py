@@ -133,6 +133,44 @@ def draw_eq(img: Image.Image, center: tuple[float, float], label_size: int, t: f
         d.rounded_rectangle((bx, base - bh, bx + bw, base), radius=bw / 2, fill=accent)
 
 
+def draw_pulses(img: Image.Image, box: tuple[float, float, float], pulses, level: float, accent: Color,
+                life: float = 1.6) -> None:
+    """Импульсы в такт музыке: от края пластинки плавно расходятся кольца и гаснут.
+
+    box = (x, y, размер) пластинки, pulses = [(возраст удара, сила)…], level — плавный уровень 0…1.
+    Рисуется под пластинкой, поэтому внутрь кольца не заходят.
+    """
+    x, y, size = box
+    r0 = size / 2
+    cx, cy = x + r0, y + r0
+    span = r0 * 0.42
+    pad = int(span + r0 * 0.12)
+    lay = Image.new("RGBA", (int(size) + pad * 2, int(size) + pad * 2), (0, 0, 0, 0))
+    d = ImageDraw.Draw(lay)
+    ox, oy = cx - x + pad, cy - y + pad
+    ar, ag, ab = accent[:3]
+
+    def ring(r: float, width: float, alpha: float) -> None:
+        if alpha <= 2 or width <= 0:
+            return
+        d.ellipse((ox - r, oy - r, ox + r, oy + r), outline=(ar, ag, ab, int(min(255, alpha))), width=max(1, int(width)))
+
+    # «дыхание» у самого края — громче музыка, шире свечение
+    lv = max(0.0, min(1.0, level))
+    for k, a in ((3.0, 0.35), (1.6, 0.7), (0.6, 1.0)):
+        ring(r0 + size * 0.012 * k * (0.4 + lv), size * 0.012 * k * (0.4 + lv) * 2, 90 * a * (0.25 + lv))
+    for age, strength in pulses:
+        t = max(0.0, min(1.0, age / life))
+        ease = 1 - (1 - t) ** 3  # быстро от края, потом всё медленнее
+        r = r0 + span * ease
+        fade = (1 - t) ** 2 * float(strength)
+        w = size * (0.030 * (1 - t) + 0.006)
+        ring(r + w, w * 2.2, 60 * fade)  # мягкий ореол
+        ring(r + w * 0.5, w, 210 * fade)  # само кольцо
+    img.alpha_composite(lay, (int(x - pad), int(y - pad))) if img.mode == "RGBA" else img.paste(
+        lay, (int(x - pad), int(y - pad)), lay)
+
+
 # ---------------------------------------------------------------- палитра темы
 def _lum(c: Color) -> float:
     return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
