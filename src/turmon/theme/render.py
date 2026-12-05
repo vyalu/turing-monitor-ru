@@ -479,7 +479,11 @@ class Renderer:
         if hub > 0:
             hc = parse_color(w.get("hub_color"), (26, 26, 26, 255))
             d.ellipse((cx - hub / 2, cy - hub / 2, cx + hub / 2, cy + hub / 2), fill=hc)
-        return (x, y, x + size, y + size)
+        # рамка — по самой стрелке (у стрелки с осью за экраном квадрат шкалы огромный)
+        xs = [p0 for p0, _ in pts] + [cx - hub / 2, cx + hub / 2]
+        ys = [p1 for _, p1 in pts] + [cy - hub / 2, cy + hub / 2]
+        W, H = self.theme.size
+        return (max(min(xs), 0), max(min(ys), 0), min(max(xs), W * SS), min(max(ys), H * SS))
 
     def _w_graph(self, img: Image.Image, w: dict, values: dict, history: dict) -> BBox:
         x, y = num(w.get("x")) * SS, num(w.get("y")) * SS
