@@ -467,8 +467,9 @@ class Renderer:
         tip = (cx + dx * ln, cy + dy * ln)
         back = (cx - dx * tl, cy - dy * tl)
         px, py = -dy * half, dx * half
-        pts = [tip, (cx + px, cy + py), (back[0] + px * 0.6, back[1] + py * 0.6),
-               (back[0] - px * 0.6, back[1] - py * 0.6), (cx - px, cy - py)]
+        k = 0.0 if w.get("taper", True) else 0.7  # без сужения — стрелка одной толщины (бегунок шкалы)
+        pts = [(tip[0] + px * k, tip[1] + py * k), (cx + px, cy + py), (back[0] + px * 0.6, back[1] + py * 0.6),
+               (back[0] - px * 0.6, back[1] - py * 0.6), (cx - px, cy - py), (tip[0] - px * k, tip[1] - py * k)]
         color = self._alert(w, val, parse_color(w.get("color"), (255, 77, 45, 255)))
         d = ImageDraw.Draw(img, "RGBA")
         if w.get("shadow", True):
