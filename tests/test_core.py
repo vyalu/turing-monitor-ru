@@ -588,3 +588,16 @@ def test_engine_loop_renders_frames(tmp_path, monkeypatch):
     finally:
         e.stop()
     assert frames and not errors
+
+
+def test_cjk_fallback_font():
+    import pytest
+
+    from turmon.theme import fonts
+
+    chain = fonts.fallback_chain(False)
+    if len(chain) < 2:
+        pytest.skip("нет системного шрифта с иероглифами")
+    parts = fonts.runs("爱丫 Live", "Roboto-Bold", 20)
+    cjk = [f for t, f in parts if "爱" in t][0]
+    assert ord("爱") in fonts.coverage(cjk.path)
