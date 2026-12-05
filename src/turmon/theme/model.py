@@ -92,6 +92,7 @@ WIDGETS: dict[str, dict[str, Any]] = {
             Field("length", "Длина, % радиуса", "int", 88, lo=5, hi=120),
             Field("tail", "Хвостик, % радиуса", "int", 14, lo=0, hi=100),
             Field("width", "Толщина у основания", "float", 4.0, lo=0.5, hi=60),
+            Field("taper", "Сужается к концу", "bool", True),
             Field("color", "Цвет", "color", "#FF4D2D"),
             Field("hub", "Втулка: диаметр", "int", 12, lo=0, hi=500),
             Field("hub_color", "Втулка: цвет", "color", "#1A1A1A"),

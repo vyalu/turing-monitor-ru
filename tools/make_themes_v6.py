@@ -92,7 +92,7 @@ def l_radio():
           T(40, 150, "загрузка ЦП {cpu.load:.0f}% · ГП {gpu.load:.0f}%", 11, ink, MED),
           T(440, 146, "ГП {gpu.temp:.0f}°", 14, ink, BLACK, "right", **ALERT(85, red)),
           NEEDLE(R_CX, R_CY, R_LEN * 2 + 40, "cpu.temp", red, 20.0, 100.0, start=-R_ANG, sweep=2 * R_ANG,
-                 length=int(round(R_LEN / (R_LEN + 20) * 100)), tail=0, width=3.0, hub=0, shadow=True),
+                 length=int(round(R_LEN / (R_LEN + 20) * 100)), tail=0, width=3.0, hub=0, shadow=True, taper=False),
           # стрелка длинная (ось под экраном) — ниже и выше стекла её закрывают куски фона
           W("image", x=0, y=172, path="assets/lower.png", w=480, h=148, opacity=100),
           W("image", x=0, y=0, path="assets/upper.png", w=480, h=38, opacity=100),

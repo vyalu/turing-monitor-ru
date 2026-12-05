@@ -1247,6 +1247,7 @@
       "length": 98,
       "tail": 0,
       "width": 3.0,
+      "taper": false,
       "color": "#C8281E",
       "hub": 0,
       "hub_color": "#1A1A1A",
