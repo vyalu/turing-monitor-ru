@@ -569,7 +569,13 @@ def test_engine_loop_renders_frames(tmp_path, monkeypatch):
     from turmon.engine import Engine
 
     monkeypatch.setenv("APPDATA", str(tmp_path))
-    e = Engine(Settings())
+    # без настоящих датчиков: LibreHardwareMonitor (pythonnet) на Windows роняет процесс при выходе
+    import turmon.engine as eng
+
+    def no_lhm(self):
+        raise RuntimeError("отключено в тесте")
+    monkeypatch.setattr(eng.LhmProvider, "start", no_lhm)
+    e = Engine(Settings(fps_enabled=False, media_enabled=False))
     frames = []
     got = threading.Event()
     e.on_frame = lambda im: (frames.append(im), got.set())
