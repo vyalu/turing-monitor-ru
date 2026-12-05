@@ -73,6 +73,9 @@ pub struct Renderer {
     pub swaps: HashMap<String, String>,
     /// размер отдельных блоков: элемент -> множитель
     pub id_scales: HashMap<String, f32>,
+    /// импульсы пластинки: (возраст удара, сила) и плавный уровень звука
+    pub pulses: Vec<(f32, f32)>,
+    pub pulse_level: f32,
     /// в кадре бегущая строка — нужны частые кадры
     pub animating: bool,
     marquee: HashMap<String, Marquee>,
@@ -81,7 +84,7 @@ pub struct Renderer {
 impl Renderer {
     pub fn new(theme: Theme, label_scale: f32, value_scale: f32, page: &str) -> Renderer {
         Renderer { theme, page: page.into(), label_scale, value_scale, bboxes: HashMap::new(), bg: None,
-                   auto_player: None, clock: Instant::now(), swaps: HashMap::new(), id_scales: HashMap::new(), animating: false,
+                   auto_player: None, clock: Instant::now(), swaps: HashMap::new(), id_scales: HashMap::new(), pulses: vec![], pulse_level: 0.0, animating: false,
                    marquee: HashMap::new() }
     }
 
@@ -601,6 +604,10 @@ impl Renderer {
         let angle = if anim.as_deref() == Some("spin") { (now * SPIN_SPEED % 360.0) as f32 } else { 0.0 };
         let eq = if matches!(anim.as_deref(), Some("eq" | "glow")) { now as f32 } else { -1.0 };
         let cover = values.get("media.cover").map(|v| v.as_str()).unwrap_or_default();
+        if anim.as_deref() == Some("pulse") {
+            crate::vinyl::draw_pulses(c, x, y, size, &self.pulses, self.pulse_level,
+                                      w.color("accent").unwrap_or(Rgba(79, 195, 247, 255)));
+        }
         crate::vinyl::draw_vinyl(c, x, y, size as u32, &cover, angle,
                                  w.color("color").unwrap_or(Rgba(17, 18, 22, 255)),
                                  w.color("groove").unwrap_or(Rgba(255, 255, 255, 20)),
