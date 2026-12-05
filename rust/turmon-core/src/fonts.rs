@@ -133,6 +133,46 @@ pub fn get(name: &str) -> FontArc {
         .expect("нет встроенного шрифта Roboto")
 }
 
+/// Запасные шрифты Windows (как SYSTEM_FALLBACKS в fonts.py): иероглифы, корейский, символы…
+const SYSTEM_FALLBACKS: &[&str] = &["msyh.ttc", "msyh.ttf", "msjh.ttc", "simsun.ttc", "yugothm.ttc", "meiryo.ttc",
+    "msgothic.ttc", "malgun.ttf", "seguisym.ttf", "nirmala.ttf", "ebrima.ttf", "segoeui.ttf", "arialuni.ttf"];
+const SYSTEM_FALLBACKS_BOLD: &[&str] = &["msyhbd.ttc", "msyhbd.ttf", "msjhbd.ttc", "yugothb.ttc", "meiryob.ttc",
+    "malgunbd.ttf", "seguisym.ttf", "nirmalab.ttf", "ebrimabd.ttf", "segoeuib.ttf"];
+const LINUX_FALLBACKS: &[&str] = &["/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+    "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc", "/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc"];
+
+/// Цепочка запасных шрифтов, которые есть на этом компьютере (первым — встроенный DejaVu).
+pub fn fallback_chain(bold: bool) -> &'static [PathBuf] {
+    fn build(bold: bool) -> Vec<PathBuf> {
+        let mut files: HashMap<String, PathBuf> = HashMap::new();
+        for d in windows_font_dirs() {
+            if let Ok(rd) = std::fs::read_dir(d) {
+                for e in rd.flatten() {
+                    files.insert(e.file_name().to_string_lossy().to_lowercase(), e.path());
+                }
+            }
+        }
+        let mut v = vec![fallback_path()];
+        let names: Vec<&str> = if bold {
+            SYSTEM_FALLBACKS_BOLD.iter().chain(SYSTEM_FALLBACKS).copied().collect()
+        } else {
+            SYSTEM_FALLBACKS.to_vec()
+        };
+        for n in names {
+            if let Some(p) = files.get(n) {
+                if !v.contains(p) {
+                    v.push(p.clone());
+                }
+            }
+        }
+        v.extend(LINUX_FALLBACKS.iter().map(PathBuf::from).filter(|p| p.exists()));
+        v
+    }
+    static REG: LazyLock<Vec<PathBuf>> = LazyLock::new(|| build(false));
+    static BOLD: LazyLock<Vec<PathBuf>> = LazyLock::new(|| build(true));
+    if bold { &BOLD } else { &REG }
+}
+
 pub fn fallback() -> FontArc {
     load(&fallback_path()).unwrap_or_else(|| get(DEFAULT))
 }
@@ -153,22 +193,38 @@ pub fn metrics(font: &FontArc, size: f32) -> (f32, f32) {
 /// Разбить строку на куски: основной шрифт и запасной для символов, которых в нём нет.
 pub fn runs(text: &str, name: &str) -> Vec<(String, FontArc)> {
     let main = get(name);
-    let fb = fallback();
+    let bold = ["Bold", "Black", "Semibold", "Medium"].iter().any(|w| name.contains(w));
     let mut out: Vec<(String, FontArc)> = vec![];
     let mut cur = String::new();
-    let mut cur_main = true;
+    // 0 — основной шрифт, i ≥ 1 — запасной № i−1 из цепочки
+    let mut cur_idx = 0usize;
+    let mut fonts: HashMap<usize, FontArc> = HashMap::new();
     for ch in text.chars() {
-        let is_main = ch.is_whitespace() || main.glyph_id(ch).0 != 0;
-        if is_main != cur_main && !cur.is_empty() {
-            out.push((std::mem::take(&mut cur), if cur_main { main.clone() } else { fb.clone() }));
+        let idx = if ch.is_whitespace() || main.glyph_id(ch).0 != 0 {
+            0
+        } else {
+            let chain = fallback_chain(bold);
+            chain.iter().position(|p| load(p).is_some_and(|f| f.glyph_id(ch).0 != 0)).map(|i| i + 1).unwrap_or(1)
+        };
+        if idx != cur_idx && !cur.is_empty() {
+            out.push((std::mem::take(&mut cur), font_at(&main, bold, cur_idx, &mut fonts)));
         }
-        cur_main = is_main;
+        cur_idx = idx;
         cur.push(ch);
     }
     if !cur.is_empty() {
-        out.push((cur, if cur_main { main } else { fb }));
+        out.push((cur, font_at(&main, bold, cur_idx, &mut fonts)));
     }
     out
+}
+
+fn font_at(main: &FontArc, bold: bool, idx: usize, cache: &mut HashMap<usize, FontArc>) -> FontArc {
+    if idx == 0 {
+        return main.clone();
+    }
+    cache.entry(idx).or_insert_with(|| {
+        fallback_chain(bold).get(idx - 1).and_then(|p| load(p)).unwrap_or_else(fallback)
+    }).clone()
 }
 
 /// Ширина строки одним шрифтом (с кернингом).
@@ -189,4 +245,19 @@ pub fn text_width(font: &FontArc, size: f32, text: &str) -> f32 {
 
 pub fn runs_width(parts: &[(String, FontArc)], size: f32) -> f32 {
     parts.iter().map(|(t, f)| text_width(f, size, t)).sum()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cjk_uses_system_fallback() {
+        if fallback_chain(false).len() < 2 {
+            return; // нет системного шрифта с иероглифами
+        }
+        let parts = runs("爱丫 Live", "Roboto-Bold");
+        let (t, f) = parts.iter().find(|(t, _)| t.contains('爱')).unwrap();
+        assert!(t.starts_with('爱') && f.glyph_id('爱').0 != 0);
+    }
 }
