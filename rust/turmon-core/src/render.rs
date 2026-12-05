@@ -401,21 +401,38 @@ impl Renderer {
         let tip = (cx + dx * ln, cy + dy * ln);
         let back = (cx - dx * tl, cy - dy * tl);
         let (px, py) = (-dy * half, dx * half);
-        let pts = [tip, (cx + px, cy + py), (back.0 + px * 0.6, back.1 + py * 0.6),
-                   (back.0 - px * 0.6, back.1 - py * 0.6), (cx - px, cy - py)];
+        // «сужается к концу» выключено — стрелка одной толщины (бегунок шкалы)
+        let k = if w.flag("taper", true) { 0.0 } else { 0.7 };
+        let pts = [(tip.0 + px * k, tip.1 + py * k), (cx + px, cy + py), (back.0 + px * 0.6, back.1 + py * 0.6),
+                   (back.0 - px * 0.6, back.1 - py * 0.6), (cx - px, cy - py), (tip.0 - px * k, tip.1 - py * k)];
         let col = Self::alert(w, val, w.color("color").or(Some(Rgba(255, 77, 45, 255)))).unwrap();
+        // очень длинную стрелку (ось за экраном) обрезаем по экрану: tiny-skia теряет точность
+        // на огромных фигурах, и стрелка выходила бледной
+        let (sw, sh) = self.theme.size();
+        let clip = (-16.0, -16.0, sw as f32 * SS + 16.0, sh as f32 * SS + 16.0);
         if w.flag("shadow", true) {
             let o = 2.0 * SS;
-            let sh: Vec<(f32, f32)> = pts.iter().map(|p| (p.0 + o, p.1 + o)).collect();
-            c.polygon(&sh, Rgba(0, 0, 0, 90));
+            let shd: Vec<(f32, f32)> = pts.iter().map(|p| (p.0 + o, p.1 + o)).collect();
+            let shd = clip_polygon(&shd, clip);
+            if shd.len() >= 3 {
+                c.polygon(&shd, Rgba(0, 0, 0, 90));
+            }
         }
-        c.polygon(&pts, col);
+        let vis = clip_polygon(&pts, clip);
+        if vis.len() >= 3 {
+            c.polygon(&vis, col);
+        }
         let hub = w.num("hub", 12.0) as f32 * SS;
         if hub > 0.0 {
             let hc = w.color("hub_color").unwrap_or(Rgba(26, 26, 26, 255));
             c.oval(cx - hub / 2.0, cy - hub / 2.0, cx + hub / 2.0, cy + hub / 2.0, Some(hc), None, 0.0);
         }
-        Some((x, y, x + size, y + size))
+        // рамка — по самой стрелке (как в render.py)
+        let xs = pts.iter().map(|p| p.0).chain([cx - hub / 2.0, cx + hub / 2.0]);
+        let ys = pts.iter().map(|p| p.1).chain([cy - hub / 2.0, cy + hub / 2.0]);
+        let (x0, x1) = xs.fold((f32::MAX, f32::MIN), |(a, b), v| (a.min(v), b.max(v)));
+        let (y0, y1) = ys.fold((f32::MAX, f32::MIN), |(a, b), v| (a.min(v), b.max(v)));
+        Some((x0.max(0.0), y0.max(0.0), x1.min(sw as f32 * SS), y1.min(sh as f32 * SS)))
     }
 
     fn w_arc(&self, c: &mut Canvas, w: &Widget, values: &Values) -> Option<(f32, f32, f32, f32)> {
@@ -615,6 +632,35 @@ impl Renderer {
                                  (w.num("label", 46.0) / 100.0) as f32, w.flag("shine", true), eq);
         Some((x, y, x + size, y + size))
     }
+}
+
+/// Обрезка выпуклого многоугольника прямоугольником (Сазерленд — Ходжман).
+fn clip_polygon(pts: &[(f32, f32)], (x0, y0, x1, y1): (f32, f32, f32, f32)) -> Vec<(f32, f32)> {
+    let mut out = pts.to_vec();
+    let edges: [(usize, f32, bool); 4] = [(0, x0, true), (0, x1, false), (1, y0, true), (1, y1, false)];
+    for (axis, lim, keep_greater) in edges {
+        let inside = |p: &(f32, f32)| {
+            let v = if axis == 0 { p.0 } else { p.1 };
+            if keep_greater { v >= lim } else { v <= lim }
+        };
+        let src = std::mem::take(&mut out);
+        for i in 0..src.len() {
+            let (a, b) = (src[i], src[(i + 1) % src.len()]);
+            let (ia, ib) = (inside(&a), inside(&b));
+            if ia {
+                out.push(a);
+            }
+            if ia != ib {
+                let (av, bv) = if axis == 0 { (a.0, b.0) } else { (a.1, b.1) };
+                let t = (lim - av) / (bv - av);
+                out.push((a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t));
+            }
+        }
+        if out.is_empty() {
+            break;
+        }
+    }
+    out
 }
 
 impl Page {
