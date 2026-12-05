@@ -1155,7 +1155,7 @@ class SettingsPage(QWidget):
         vr.addWidget(QLabel("Анимация пластинки"))
         self.vinyl = QComboBox()
         for key, text in (("none", "Без анимации"), ("spin", "Плавное вращение"),
-                          ("eq", "Эквалайзер на этикетке")):
+                          ("eq", "Эквалайзер на этикетке"), ("pulse", "Импульсы в такт музыке")):
             self.vinyl.addItem(text, key)
         self.vinyl.setCurrentIndex(max(0, self.vinyl.findData("eq" if self.s.vinyl_anim == "glow"
                                                               else self.s.vinyl_anim)))
