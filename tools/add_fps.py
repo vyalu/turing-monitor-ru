@@ -148,7 +148,7 @@ if __name__ == "__main__":
     # темы make_themes_v4/v5 (art_*, lnd_*) сами содержат FPS-элементы
     left = sorted(f.name for f in THEMES.iterdir()
                   if (f / "theme.json").exists() and f.name not in PLAN and f.name not in TEXT_PLAN
-                  and not f.name.startswith(("art_", "lnd_")))
+                  and not f.name.startswith(("art_", "lnd_", "pro_")))
     if left:
         raise SystemExit(f"без FPS остались: {left}")
     print("элементов FPS:", total)

@@ -1,3 +1,10 @@
 Roboto-*.ttf — Google Roboto, Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0)
 DejaVuSans*.ttf — DejaVu Fonts, Bitstream Vera Fonts license / public domain changes
 (https://dejavu-fonts.github.io/License.html)
+
+Manrope (Manrope-ExtraLight/Light/Medium/Bold/ExtraBold.ttf) — Copyright 2018 The Manrope Project Authors
+(https://github.com/sharanda/manrope). Playfair Display (PlayfairDisplay-Regular/Bold.ttf) — Copyright 2017
+The Playfair Display Project Authors (https://github.com/clauseggers/Playfair-Display). Unbounded
+(Unbounded-Light/Bold.ttf) — Copyright 2022 The Unbounded Project Authors (https://github.com/googlefonts/unbounded).
+Все три — SIL Open Font License 1.1 (https://openfontlicense.org). Статические начертания получены из
+вариативных шрифтов репозитория google/fonts без изменения рисунка.
