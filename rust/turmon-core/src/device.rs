@@ -249,7 +249,9 @@ impl Rect {
 pub fn dirty_rects(prev: Option<&RgbImage>, cur: &RgbImage) -> Vec<Rect> {
     const BAND: u32 = 16;
     const GAP: i64 = 24;
-    const MAX_RECTS: usize = 24;
+    const MAX_RECTS: usize = 64;
+    // «стоимость» лишней команды отправки в пикселях (как RECT_OVERHEAD в base.py)
+    const RECT_OVERHEAD: f64 = 800.0;
     let (w, h) = cur.dimensions();
     let Some(prev) = prev.filter(|p| p.dimensions() == cur.dimensions()) else {
         return vec![Rect { x: 0, y: 0, w, h }];
@@ -302,7 +304,7 @@ pub fn dirty_rects(prev: Option<&RgbImage>, cur: &RgbImage) -> Vec<Rect> {
                 let (nx, ny) = (m.x.min(r.x), m.y.min(r.y));
                 let (nx2, ny2) = ((m.x + m.w).max(r.x + r.w), (m.y + m.h).max(r.y + r.h));
                 let union = (nx2 - nx) as f64 * (ny2 - ny) as f64;
-                if union <= (m.area() + r.area()) as f64 * 1.6 + 2048.0 {
+                if union <= (m.area() + r.area()) as f64 + RECT_OVERHEAD {
                     *m = Rect { x: nx, y: ny, w: nx2 - nx, h: ny2 - ny };
                     continue 'outer;
                 }

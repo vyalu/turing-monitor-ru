@@ -127,6 +127,15 @@ impl Renderer {
         self.animating = false;
         let swaps = self.swaps.clone();
         let widgets = crate::swap::swap_widgets(&self.page_data().widgets, &swaps);
+        if values.get("media.anim").map(|v| v.as_str()).as_deref() == Some("pulse") {
+            // ободок пластинки — под всеми элементами
+            for w in widgets.iter().filter(|w| w.kind() == "vinyl" && w.visible()) {
+                let size = w.num("size", 220.0) as f32 * SS;
+                crate::vinyl::draw_pulses(&mut c, w.num("x", 0.0) as f32 * SS, w.num("y", 0.0) as f32 * SS, size,
+                                          &self.pulses, self.pulse_level,
+                                          w.color("accent").unwrap_or(Rgba(79, 195, 247, 255)));
+            }
+        }
         for w in &widgets {
             if !w.visible() || skip.is_some_and(|s| s.contains(w.id())) {
                 continue;
@@ -621,10 +630,6 @@ impl Renderer {
         let angle = if anim.as_deref() == Some("spin") { (now * SPIN_SPEED % 360.0) as f32 } else { 0.0 };
         let eq = if matches!(anim.as_deref(), Some("eq" | "glow")) { now as f32 } else { -1.0 };
         let cover = values.get("media.cover").map(|v| v.as_str()).unwrap_or_default();
-        if anim.as_deref() == Some("pulse") {
-            crate::vinyl::draw_pulses(c, x, y, size, &self.pulses, self.pulse_level,
-                                      w.color("accent").unwrap_or(Rgba(79, 195, 247, 255)));
-        }
         crate::vinyl::draw_vinyl(c, x, y, size as u32, &cover, angle,
                                  w.color("color").unwrap_or(Rgba(17, 18, 22, 255)),
                                  w.color("groove").unwrap_or(Rgba(255, 255, 255, 20)),

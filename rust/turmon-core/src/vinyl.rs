@@ -145,32 +145,29 @@ fn label(cover: &str, size: u32, accent: Rgba) -> Option<Pixmap> {
 }
 
 #[allow(clippy::too_many_arguments)]
-/// Импульсы в такт музыке: кольца расходятся от края пластинки (как draw_pulses в player.py).
-pub fn draw_pulses(c: &mut Canvas, x: f32, y: f32, size: f32, pulses: &[(f32, f32)], level: f32, accent: Rgba) {
+/// Ступени яркости ободка и затухание вспышки (как PULSE_STEPS / PULSE_DECAY в player.py).
+pub const PULSE_STEPS: f32 = 4.0;
+pub const PULSE_DECAY: f32 = 0.38;
+
+/// Сила вспышки сейчас 0…1 по ступеням.
+pub fn pulse_envelope(pulses: &[(f32, f32)]) -> f32 {
+    let e = pulses.iter().map(|&(age, s)| s * (-age.max(0.0) / PULSE_DECAY).exp()).fold(0.0f32, f32::max);
+    (e.min(1.0) * PULSE_STEPS).round() / PULSE_STEPS
+}
+
+/// Импульсы в такт музыке: тонкий светящийся ободок по краю пластинки вспыхивает на ударе и гаснет
+/// (как draw_pulses в player.py). Рисуется раньше всех элементов страницы.
+pub fn draw_pulses(c: &mut Canvas, x: f32, y: f32, size: f32, pulses: &[(f32, f32)], _level: f32, accent: Rgba) {
+    let e = pulse_envelope(pulses);
     let r0 = size / 2.0;
     let (cx, cy) = (x + r0, y + r0);
-    let span = r0 * 0.42;
     let Rgba(ar, ag, ab, _) = accent;
-    let ring = |c: &mut Canvas, r: f32, width: f32, alpha: f32| {
-        if alpha <= 2.0 || width <= 0.0 {
-            return;
-        }
-        let w = width.floor().max(1.0);
-        c.oval(cx - r, cy - r, cx + r, cy + r, None, Some(Rgba(ar, ag, ab, alpha.min(255.0) as u8)), w);
-    };
-    let lv = level.clamp(0.0, 1.0);
-    for (k, a) in [(3.0f32, 0.35f32), (1.6, 0.7), (0.6, 1.0)] {
-        let w = size * 0.012 * k * (0.4 + lv);
-        ring(c, r0 + w, w * 2.0, 90.0 * a * (0.25 + lv));
-    }
-    for &(age, strength) in pulses {
-        let t = (age / crate::sensors::audio_pulse::LIFE).clamp(0.0, 1.0);
-        let ease = 1.0 - (1.0 - t).powi(3);
-        let r = r0 + span * ease;
-        let fade = (1.0 - t).powi(2) * strength;
-        let w = size * (0.030 * (1.0 - t) + 0.006);
-        ring(c, r + w, w * 2.2, 60.0 * fade);
-        ring(c, r + w * 0.5, w, 210.0 * fade);
+    let k = size / 440.0;
+    let glow = 0.18 + 0.82 * e;
+    for (width, alpha) in [(8.0f32, 0.25f32), (4.5, 0.5), (2.2, 1.0)] {
+        let wd = (width * k * (0.5 + glow)).max(1.0);
+        let r = r0 + wd;
+        c.oval(cx - r, cy - r, cx + r, cy + r, None, Some(Rgba(ar, ag, ab, (255.0 * alpha * glow) as u8)), wd.round());
     }
 }
 

@@ -693,7 +693,11 @@ impl Engine {
             if page == "player" && playing && matches!(s.vinyl_anim.as_str(), "spin" | "eq" | "glow" | "pulse") {
                 let has_vinyl = i.renderer.page_data().widgets.iter().any(|w| w.kind() == "vinyl" && w.visible());
                 if has_vinyl {
-                    anim_every = if matches!(s.vinyl_anim.as_str(), "spin" | "pulse") { 1.0 / 20.0 } else { 1.0 / 15.0 };
+                    anim_every = match s.vinyl_anim.as_str() {
+                        "spin" => 1.0 / 20.0,
+                        "pulse" => 1.0 / 8.0, // ободок ступенями: экран успевает (≈300 КБ/с)
+                        _ => 1.0 / 15.0,
+                    };
                     values.insert("media.anim".into(), Val::Str(s.vinyl_anim.clone()));
                     if s.vinyl_anim == "pulse" {
                         let (p, lv) = self.pulse.snapshot();
