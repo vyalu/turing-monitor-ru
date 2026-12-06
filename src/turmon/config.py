@@ -43,7 +43,7 @@ class Settings:
     player_mode: bool = True             # когда играет музыка — показывать страницу плеера темы
     player_delay: int = 5                # сколько секунд держать плеер после паузы
     player_in_game: bool = False         # показывать плеер и во время игры
-    vinyl_anim: str = "none"             # анимация пластинки: none / spin / eq / pulse
+    vinyl_anim: str = "none"             # анимация пластинки: none / spin / eq
     alert_enabled: bool = True           # предупреждение о перегреве
     alert_cpu: int = 90
     alert_gpu: int = 85
@@ -102,6 +102,10 @@ class Settings:
             if s.anim_fps == 8:
                 s.anim_fps = 12
             s.settings_rev = 1
+        if s.vinyl_anim == "glow":  # старое название: «подсветка» заменена эквалайзером
+            s.vinyl_anim = "eq"
+        elif s.vinyl_anim not in ("none", "spin", "eq"):  # «Импульсы» убраны в 1.14.2
+            s.vinyl_anim = "none"
         return s
 
     def save(self, path: Path | None = None) -> None:

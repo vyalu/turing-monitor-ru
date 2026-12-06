@@ -133,47 +133,6 @@ def draw_eq(img: Image.Image, center: tuple[float, float], label_size: int, t: f
         d.rounded_rectangle((bx, base - bh, bx + bw, base), radius=bw / 2, fill=accent)
 
 
-PULSE_STEPS = 4       # ступени яркости ободка: кадр меняется, только когда меняется ступень
-PULSE_DECAY = 0.38    # секунд — за столько вспышка гаснет в e раз
-
-
-def pulse_envelope(pulses) -> float:
-    """Сила вспышки сейчас 0…1 (сильнейший из недавних ударов, затухание по экспоненте), по ступеням."""
-    e = 0.0
-    for age, strength in pulses or ():
-        e = max(e, float(strength) * math.exp(-max(0.0, float(age)) / PULSE_DECAY))
-    return round(min(1.0, e) * PULSE_STEPS) / PULSE_STEPS
-
-
-def draw_pulses(img: Image.Image, box: tuple[float, float, float], pulses, level: float, accent: Color) -> None:
-    """Импульсы в такт музыке: тонкий светящийся ободок по краю пластинки вспыхивает на ударе и гаснет.
-
-    Экран Turing получает около 300 КБ/с (весь кадр — около секунды), поэтому разлетающиеся кольца
-    не успевали бы доходить; ободок меняет узкую полосу и только при смене ступени яркости.
-    Рисуется раньше всех элементов страницы, поэтому текст не закрывает.
-    """
-    e = pulse_envelope(pulses)
-    x, y, size = box
-    r0 = size / 2
-    cx, cy = x + r0, y + r0
-    ar, ag, ab = accent[:3]
-    k = size / 440  # толщина в долях пластинки (440 = 220 точек × SS)
-    pad = int(size * 0.06) + 4
-    lay = Image.new("RGBA", (int(size) + pad * 2, int(size) + pad * 2), (0, 0, 0, 0))
-    d = ImageDraw.Draw(lay)
-    ox, oy = cx - x + pad, cy - y + pad
-    base = 0.18  # еле заметный ободок, пока ударов нет
-    glow = base + (1 - base) * e
-    for width, alpha in ((8, 0.25), (4.5, 0.5), (2.2, 1.0)):
-        wd = max(1.0, width * k * (0.5 + glow))
-        r = r0 + wd
-        d.ellipse((ox - r, oy - r, ox + r, oy + r), outline=(ar, ag, ab, int(255 * alpha * glow)), width=int(round(wd)))
-    if img.mode == "RGBA":
-        img.alpha_composite(lay, (int(x - pad), int(y - pad)))
-    else:
-        img.paste(lay, (int(x - pad), int(y - pad)), lay)
-
-
 # ---------------------------------------------------------------- палитра темы
 def _lum(c: Color) -> float:
     return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
