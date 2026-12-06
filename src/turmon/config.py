@@ -101,6 +101,10 @@ class Settings:
             if s.anim_fps == 8:
                 s.anim_fps = 12
             s.settings_rev = 1
+        if s.vinyl_anim == "glow":  # старое название: «подсветка» заменена эквалайзером
+            s.vinyl_anim = "eq"
+        elif s.vinyl_anim not in ("none", "spin", "eq"):  # «Импульсы» убраны в 1.14.2
+            s.vinyl_anim = "none"
         return s
 
     def save(self, path: Path | None = None) -> None:
