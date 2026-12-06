@@ -145,32 +145,6 @@ fn label(cover: &str, size: u32, accent: Rgba) -> Option<Pixmap> {
 }
 
 #[allow(clippy::too_many_arguments)]
-/// Ступени яркости ободка и затухание вспышки (как PULSE_STEPS / PULSE_DECAY в player.py).
-pub const PULSE_STEPS: f32 = 4.0;
-pub const PULSE_DECAY: f32 = 0.38;
-
-/// Сила вспышки сейчас 0…1 по ступеням.
-pub fn pulse_envelope(pulses: &[(f32, f32)]) -> f32 {
-    let e = pulses.iter().map(|&(age, s)| s * (-age.max(0.0) / PULSE_DECAY).exp()).fold(0.0f32, f32::max);
-    (e.min(1.0) * PULSE_STEPS).round() / PULSE_STEPS
-}
-
-/// Импульсы в такт музыке: тонкий светящийся ободок по краю пластинки вспыхивает на ударе и гаснет
-/// (как draw_pulses в player.py). Рисуется раньше всех элементов страницы.
-pub fn draw_pulses(c: &mut Canvas, x: f32, y: f32, size: f32, pulses: &[(f32, f32)], _level: f32, accent: Rgba) {
-    let e = pulse_envelope(pulses);
-    let r0 = size / 2.0;
-    let (cx, cy) = (x + r0, y + r0);
-    let Rgba(ar, ag, ab, _) = accent;
-    let k = size / 440.0;
-    let glow = 0.18 + 0.82 * e;
-    for (width, alpha) in [(8.0f32, 0.25f32), (4.5, 0.5), (2.2, 1.0)] {
-        let wd = (width * k * (0.5 + glow)).max(1.0);
-        let r = r0 + wd;
-        c.oval(cx - r, cy - r, cx + r, cy + r, None, Some(Rgba(ar, ag, ab, (255.0 * alpha * glow) as u8)), wd.round());
-    }
-}
-
 pub fn draw_vinyl(c: &mut Canvas, x: f32, y: f32, size: u32, cover: &str, angle: f32, color: Rgba, groove: Rgba,
                   accent: Rgba, label_k: f32, with_shine: bool, eq: f32) {
     let size = size.max(8);

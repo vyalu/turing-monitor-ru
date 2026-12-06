@@ -1,6 +1,5 @@
 //! Датчики: каждый источник дописывает свои показатели в общий словарь.
 
-pub mod audio_pulse;
 pub mod fps;
 pub mod lhm;
 pub mod media;

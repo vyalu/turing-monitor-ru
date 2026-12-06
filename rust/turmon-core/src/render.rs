@@ -73,9 +73,6 @@ pub struct Renderer {
     pub swaps: HashMap<String, String>,
     /// размер отдельных блоков: элемент -> множитель
     pub id_scales: HashMap<String, f32>,
-    /// импульсы пластинки: (возраст удара, сила) и плавный уровень звука
-    pub pulses: Vec<(f32, f32)>,
-    pub pulse_level: f32,
     /// в кадре бегущая строка — нужны частые кадры
     pub animating: bool,
     marquee: HashMap<String, Marquee>,
@@ -84,7 +81,7 @@ pub struct Renderer {
 impl Renderer {
     pub fn new(theme: Theme, label_scale: f32, value_scale: f32, page: &str) -> Renderer {
         Renderer { theme, page: page.into(), label_scale, value_scale, bboxes: HashMap::new(), bg: None,
-                   auto_player: None, clock: Instant::now(), swaps: HashMap::new(), id_scales: HashMap::new(), pulses: vec![], pulse_level: 0.0, animating: false,
+                   auto_player: None, clock: Instant::now(), swaps: HashMap::new(), id_scales: HashMap::new(), animating: false,
                    marquee: HashMap::new() }
     }
 
@@ -127,15 +124,6 @@ impl Renderer {
         self.animating = false;
         let swaps = self.swaps.clone();
         let widgets = crate::swap::swap_widgets(&self.page_data().widgets, &swaps);
-        if values.get("media.anim").map(|v| v.as_str()).as_deref() == Some("pulse") {
-            // ободок пластинки — под всеми элементами
-            for w in widgets.iter().filter(|w| w.kind() == "vinyl" && w.visible()) {
-                let size = w.num("size", 220.0) as f32 * SS;
-                crate::vinyl::draw_pulses(&mut c, w.num("x", 0.0) as f32 * SS, w.num("y", 0.0) as f32 * SS, size,
-                                          &self.pulses, self.pulse_level,
-                                          w.color("accent").unwrap_or(Rgba(79, 195, 247, 255)));
-            }
-        }
         for w in &widgets {
             if !w.visible() || skip.is_some_and(|s| s.contains(w.id())) {
                 continue;

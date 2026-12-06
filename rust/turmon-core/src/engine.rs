@@ -74,8 +74,6 @@ pub struct Engine {
     shut_down: Arc<AtomicBool>,
     wake: (Mutex<bool>, Condvar),
     clock: Instant,
-    /// удары музыки для анимации «Импульсы»
-    pulse: crate::sensors::audio_pulse::AudioPulse,
 }
 
 fn mono(e: &Engine) -> f64 {
@@ -124,7 +122,6 @@ impl Engine {
             shut_down: Arc::new(AtomicBool::new(false)),
             wake: (Mutex::new(false), Condvar::new()),
             clock: Instant::now(),
-            pulse: crate::sensors::audio_pulse::AudioPulse::new(),
         });
         {
             let mut i = e.inner.lock().unwrap();
@@ -690,20 +687,14 @@ impl Engine {
                 i.sender.invalidate();
             }
             let mut anim_every = 0.0;
-            if page == "player" && playing && matches!(s.vinyl_anim.as_str(), "spin" | "eq" | "glow" | "pulse") {
+            if page == "player" && playing && matches!(s.vinyl_anim.as_str(), "spin" | "eq" | "glow") {
                 let has_vinyl = i.renderer.page_data().widgets.iter().any(|w| w.kind() == "vinyl" && w.visible());
                 if has_vinyl {
                     anim_every = match s.vinyl_anim.as_str() {
                         "spin" => 1.0 / 20.0,
-                        "pulse" => 1.0 / 8.0, // ободок ступенями: экран успевает (≈300 КБ/с)
                         _ => 1.0 / 15.0,
                     };
                     values.insert("media.anim".into(), Val::Str(s.vinyl_anim.clone()));
-                    if s.vinyl_anim == "pulse" {
-                        let (p, lv) = self.pulse.snapshot();
-                        i.renderer.pulses = p;
-                        i.renderer.pulse_level = lv;
-                    }
                 }
             }
             if page == "main" && i.hide_fps {
