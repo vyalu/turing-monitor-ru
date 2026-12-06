@@ -640,7 +640,9 @@ class Engine:
         pg = self.renderer.page_data()
         if not any(w.get("type") == "vinyl" and w.get("visible", True) for w in pg.get("widgets", [])):
             return 0.0
-        return 1 / 20 if anim in ("spin", "pulse") else 1 / 15
+        if anim == "pulse":  # ободок меняется ступенями; 8 раз в секунду — экран успевает (≈300 КБ/с)
+            return 1 / 8
+        return 1 / 20 if anim == "spin" else 1 / 15
 
     @property
     def page(self) -> str:

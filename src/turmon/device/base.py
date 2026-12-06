@@ -90,8 +90,12 @@ class Rect:
         return self.w * self.h
 
 
+# Сколько «стоит» лишняя команда отправки, в пикселях: заголовок и пауза порта ≈ 800 точек данных.
+RECT_OVERHEAD = 800
+
+
 def dirty_rects(prev: np.ndarray | None, cur: np.ndarray, band: int = 16,
-                merge_gap: int = 24, max_rects: int = 24) -> list[Rect]:
+                merge_gap: int = 24, max_rects: int = 64) -> list[Rect]:
     """Найти прямоугольники, в которых кадр изменился.
 
     Кадр режется на горизонтальные полосы высотой ``band``. В каждой полосе
@@ -137,7 +141,9 @@ def dirty_rects(prev: np.ndarray | None, cur: np.ndarray, band: int = 16,
                 nx, ny = min(m.x, r.x), min(m.y, r.y)
                 nx2, ny2 = max(m.x + m.w, r.x + r.w), max(m.y + m.h, r.y + r.h)
                 union = (nx2 - nx) * (ny2 - ny)
-                if union <= (m.area + r.area) * 1.6 + 2048:
+                # сливаем, только если общий прямоугольник почти не больше двух частей: иначе кольцо
+                # (ободок пластинки) склеивалось в один огромный квадрат и слало в 6 раз больше
+                if union <= m.area + r.area + RECT_OVERHEAD:
                     m.x, m.y, m.w, m.h = nx, ny, nx2 - nx, ny2 - ny
                     break
         else:

@@ -166,7 +166,16 @@ class Renderer:
         self.animating = False
         from .swap import swap_widgets
 
-        for w in swap_widgets(self.page_data()["widgets"], self.swaps):
+        widgets = swap_widgets(self.page_data()["widgets"], self.swaps)
+        if values.get("media.anim") == "pulse":  # ободок пластинки — под всеми элементами
+            from .player import draw_pulses
+
+            for w in widgets:
+                if w.get("type") == "vinyl" and w.get("visible", True):
+                    sz = num(w.get("size"), 220) * SS
+                    draw_pulses(canvas, (num(w.get("x")) * SS, num(w.get("y")) * SS, sz), values.get("media.pulses") or [],
+                                float(values.get("media.level") or 0), parse_color(w.get("accent"), (79, 195, 247, 255)))
+        for w in widgets:
             if not w.get("visible", True) or (skip and w.get("id") in skip):
                 continue
             cond = w.get("show_if")
@@ -586,7 +595,7 @@ class Renderer:
         return (x, y, x + s, y + s)
 
     def _w_vinyl(self, img: Image.Image, w: dict, values: dict, _h: dict) -> BBox:
-        from .player import draw_pulses, draw_vinyl
+        from .player import draw_vinyl
 
         x, y = num(w.get("x")) * SS, num(w.get("y")) * SS
         size = num(w.get("size"), 220) * SS
@@ -595,10 +604,6 @@ class Renderer:
         now = _time.monotonic()
         angle = (now * SPIN_SPEED) % 360 if anim == "spin" else 0.0
         eq = now if anim in ("eq", "glow") else -1.0  # «glow» — старое название, теперь эквалайзер
-        accent = parse_color(w.get("accent"), (79, 195, 247, 255))
-        if anim == "pulse":
-            draw_pulses(img, (x, y, size), values.get("media.pulses") or [], float(values.get("media.level") or 0),
-                        accent)
         draw_vinyl(img, (x, y), int(size), values.get("media.cover"), angle,
                    parse_color(w.get("color"), (17, 18, 22, 255)),
                    parse_color(w.get("groove"), (255, 255, 255, 20)),
