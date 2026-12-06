@@ -608,20 +608,3 @@ def test_cjk_fallback_font():
     cjk = [f for t, f in parts if "爱" in t][0]
     assert ord("爱") in fonts.coverage(cjk.path)
 
-
-def test_beat_detector_follows_kick():
-    import math
-
-    from turmon.sensors.audio_pulse import BeatDetector
-
-    det = BeatDetector()
-    beats = []
-    for i in range(50 * 6):
-        t = i / 50
-        peak = 0.25 + 0.6 * math.exp(-(t % 0.5) * 12)  # бочка 120 ударов в минуту
-        if det.feed(peak, t, 1 / 50):
-            beats.append(round(t, 2))
-    late = [b for b in beats if b >= 2]
-    assert late == [2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 5.5]
-    det2 = BeatDetector()
-    assert not any(det2.feed(0.3, i / 50, 1 / 50) for i in range(1, 300))  # ровный звук — ударов нет

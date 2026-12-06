@@ -48,9 +48,6 @@ class Engine:
         self._fps_seen_since = 0.0
         self._fps_last = 0.0
         self.hidden_skip: set[str] = set()
-        from .sensors.audio_pulse import AudioPulse
-
-        self.pulse = AudioPulse()  # удары музыки для анимации «Импульсы»
         self.id_scales: dict[str, float] = {}  # элемент -> размер его блока («Блоки и размеры…»)
         self.hide_fps = False
         self._update_hidden(True)
@@ -635,13 +632,11 @@ class Engine:
     def _player_animated(self, values: dict) -> bool:
         """Интервал кадров для анимации пластинки (0 — анимации нет)."""
         anim = self.settings.vinyl_anim
-        if anim not in ("spin", "eq", "glow", "pulse") or not values.get("media.playing"):
+        if anim not in ("spin", "eq", "glow") or not values.get("media.playing"):
             return 0.0
         pg = self.renderer.page_data()
         if not any(w.get("type") == "vinyl" and w.get("visible", True) for w in pg.get("widgets", [])):
             return 0.0
-        if anim == "pulse":  # ободок меняется ступенями; 8 раз в секунду — экран успевает (≈300 КБ/с)
-            return 1 / 8
         return 1 / 20 if anim == "spin" else 1 / 15
 
     @property
@@ -768,8 +763,6 @@ class Engine:
                     if anim_every:
                         values = dict(values)
                         values["media.anim"] = self.settings.vinyl_anim
-                        if self.settings.vinyl_anim == "pulse":
-                            values["media.pulses"], values["media.level"] = self.pulse.snapshot()
                 renderer.id_scales = self.id_scales if page == "main" else {}
                 skip = None
                 if page == "main" and self.hidden_skip:

@@ -167,14 +167,6 @@ class Renderer:
         from .swap import swap_widgets
 
         widgets = swap_widgets(self.page_data()["widgets"], self.swaps)
-        if values.get("media.anim") == "pulse":  # ободок пластинки — под всеми элементами
-            from .player import draw_pulses
-
-            for w in widgets:
-                if w.get("type") == "vinyl" and w.get("visible", True):
-                    sz = num(w.get("size"), 220) * SS
-                    draw_pulses(canvas, (num(w.get("x")) * SS, num(w.get("y")) * SS, sz), values.get("media.pulses") or [],
-                                float(values.get("media.level") or 0), parse_color(w.get("accent"), (79, 195, 247, 255)))
         for w in widgets:
             if not w.get("visible", True) or (skip and w.get("id") in skip):
                 continue
